@@ -14,6 +14,18 @@ func (ps *PeerService) FindById(id string) *model.Peer {
 	DB.Where("id = ?", id).First(p)
 	return p
 }
+// FindByIdAndUuid 根据id和uuid查找
+// The unauthenticated client endpoints (sysinfo/heartbeat/audit) carry no
+// login token, so the device uuid the client always sends is the only
+// proof that a report comes from the device that first registered the id.
+func (ps *PeerService) FindByIdAndUuid(id string, uuid string) *model.Peer {
+	p := &model.Peer{}
+	if id == "" || uuid == "" {
+		return p
+	}
+	DB.Where("id = ? and uuid = ?", id, uuid).First(p)
+	return p
+}
 func (ps *PeerService) FindByUuid(uuid string) *model.Peer {
 	p := &model.Peer{}
 	DB.Where("uuid = ?", uuid).First(p)

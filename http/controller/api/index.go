@@ -49,7 +49,9 @@ func (i *Index) Heartbeat(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{})
 		return
 	}
-	peer := service.AllService.PeerService.FindById(info.Id)
+	// uuid must match the registered device, otherwise anyone knowing
+	// an id could forge its online state and IP
+	peer := service.AllService.PeerService.FindByIdAndUuid(info.Id, info.Uuid)
 	if peer == nil || peer.RowId == 0 {
 		c.JSON(http.StatusOK, gin.H{})
 		return
