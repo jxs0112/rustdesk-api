@@ -159,6 +159,8 @@ func PeerBind(rg *gin.RouterGroup) {
 		aR.POST("/update", cont.Update)
 		aR.POST("/delete", cont.Delete)
 		aR.POST("/batchDelete", cont.BatchDelete)
+		aR.POST("/hardware", cont.HardwareUpsert)
+		aR.GET("/hardware", cont.HardwareDetail)
 	}
 }
 
