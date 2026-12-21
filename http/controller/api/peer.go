@@ -30,8 +30,22 @@ func (p *Peer) SysInfo(c *gin.Context) {
 		response.Error(c, response.TranslateMsg(c, "ParamsError")+err.Error())
 		return
 	}
+	if f.Id == "" || f.Uuid == "" {
+		response.Error(c, response.TranslateMsg(c, "ParamsError"))
+		return
+	}
 	fpe := f.ToPeer()
-	pe := service.AllService.PeerService.FindById(f.Id)
+	pe := service.AllService.PeerService.FindByIdAndUuid(f.Id, f.Uuid)
+	if pe.RowId == 0 && service.AllService.PeerService.FindById(f.Id).RowId != 0 {
+		// The id is already registered to a different uuid. Clients send
+		// no login token here, so accepting this would let anyone who
+		// knows a device id rewrite its record and rebind it to their
+		// own account (CVE-2026-111324). A device whose uuid really
+		// changed (e.g. OS reinstall) is re-registered by deleting the
+		// old record in the console.
+		c.String(http.StatusForbidden, "UUID_MISMATCH")
+		return
+	}
 	if pe.RowId == 0 {
 		pe = f.ToPeer()
 		pe.UserId = service.AllService.UserService.FindLatestUserIdFromLoginLogByUuid(pe.Uuid, pe.Id)
@@ -45,6 +59,8 @@ func (p *Peer) SysInfo(c *gin.Context) {
 			pe.UserId = service.AllService.UserService.FindLatestUserIdFromLoginLogByUuid(pe.Uuid, pe.Id)
 		}
 		fpe.RowId = pe.RowId
+		fpe.Id = pe.Id
+		fpe.Uuid = pe.Uuid
 		fpe.UserId = pe.UserId
 		err = service.AllService.PeerService.Update(fpe)
 		if err != nil {

@@ -13,6 +13,15 @@ import (
 type Audit struct {
 }
 
+// auditPeerKnown reports whether the reporting device is registered with
+// this id+uuid. Audit posts carry no login token; without this check
+// anyone knowing a device id could forge or close its audit records.
+// Unmatched reports are dropped with a plain success so clients do not
+// retry them.
+func auditPeerKnown(id string, uuid string) bool {
+	return service.AllService.PeerService.FindByIdAndUuid(id, uuid).RowId != 0
+}
+
 // AuditConn
 // @Tags 审计
 // @Summary 审计连接
@@ -33,6 +42,10 @@ func (a *Audit) AuditConn(c *gin.Context) {
 	/*ttt := &gin.H{}
 	c.ShouldBindBodyWith(ttt, binding.JSON)
 	fmt.Println(ttt)*/
+	if !auditPeerKnown(af.Id, af.Uuid) {
+		response.Success(c, "")
+		return
+	}
 	ac := af.ToAuditConn()
 	if af.Action == model.AuditActionNew {
 		service.AllService.AuditService.CreateAuditConn(ac)
@@ -78,6 +91,10 @@ func (a *Audit) AuditFile(c *gin.Context) {
 	//ttt := &gin.H{}
 	//c.ShouldBindBodyWith(ttt, binding.JSON)
 	//fmt.Println(ttt)
+	if !auditPeerKnown(aff.Id, aff.Uuid) {
+		response.Success(c, "")
+		return
+	}
 	af := aff.ToAuditFile()
 	service.AllService.AuditService.CreateAuditFile(af)
 	response.Success(c, "")
